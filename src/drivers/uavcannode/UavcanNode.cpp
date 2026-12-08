@@ -100,6 +100,10 @@ extern "C" __attribute__((weak)) const char *board_get_uavcan_hw_name(void)
 #include "Publishers/SafetyButton.hpp"
 #endif // CONFIG_UAVCANNODE_SAFETY_BUTTON
 
+#if defined(CONFIG_UAVCANNODE_TUNNEL)
+#include "Publishers/TunnelBroadcast.hpp"
+#endif // CONFIG_UAVCANNODE_TUNNEL
+
 #if defined(CONFIG_UAVCANNODE_STATIC_PRESSURE)
 #include "Publishers/StaticPressure.hpp"
 #endif // CONFIG_UAVCANNODE_STATIC_PRESSURE
@@ -575,6 +579,16 @@ int UavcanNode::init(uavcan::NodeID node_id, UAVCAN_DRIVER::BusEvent &bus_events
 
 #endif // CONFIG_UAVCANNODE_STATIC_TEMPERATURE
 
+#if defined(CONFIG_UAVCANNODE_TUNNEL)
+	int32_t cannode_tun_rate = 0;
+	param_get(param_find("CANNODE_TUN_RATE"), &cannode_tun_rate);
+
+	if (cannode_tun_rate > 0) {
+		_publisher_list.add(new TunnelBroadcast(_node, cannode_tun_rate));
+	}
+
+#endif // CONFIG_UAVCANNODE_TUNNEL
+
 #if defined(CONFIG_UAVCANNODE_ARMING_STATUS)
 	_subscriber_list.add(new ArmingStatus(_node));
 #endif // CONFIG_UAVCANNODE_ARMING_STATUS
@@ -931,6 +945,11 @@ void UavcanNode::PrintInfo()
 		printf("\tIO errors: %llu\n", iface_perf_cnt.errors);
 		printf("\tRX frames: %llu\n", iface_perf_cnt.frames_rx);
 		printf("\tTX frames: %llu\n", iface_perf_cnt.frames_tx);
+
+		const uavcan::CanTxQueuePerfCounters txq = _node.getDispatcher().getCanIOManager().getTxQueuePerfCounters(i);
+		printf("\tTX queue peak: %u/%u blocks\n", (unsigned)txq.peak_used_blocks, (unsigned)txq.block_limit);
+		printf("\tTX rejected:   %lu frames (%lu expired, %lu no memory)\n", (unsigned long)txq.rejected_frames,
+		       (unsigned long)txq.expired_frames, (unsigned long)txq.out_of_memory_frames);
 	}
 
 	printf("\n");

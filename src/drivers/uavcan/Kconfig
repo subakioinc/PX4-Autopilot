@@ -91,6 +91,10 @@ if DRIVERS_UAVCAN
         bool "Subscribe to Safety Button:               ardupilot::indication::Button"
         default y
 
+    config UAVCAN_TUNNEL
+        bool "Subscribe to Tunnel:                      uavcan::tunnel::Broadcast"
+        default y
+
 endif #DRIVERS_UAVCAN
 
 
